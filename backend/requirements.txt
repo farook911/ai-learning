@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+google-generativeai
+python-dotenv
+pydantic
+pydantic[email]
+pydantic-settings
+alembic
+psycopg2-binary
+passlib[bcrypt]
+bcrypt==4.0.1
+python-jose[cryptography]
+python-multipart
+pypdf
