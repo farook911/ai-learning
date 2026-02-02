@@ -1,12 +1,11 @@
-import google.generativeai as genai
+from openai import AsyncOpenAI
 import os
 import json
 import typing_extensions as typing
 
-# Configure Gemini
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-if GOOGLE_API_KEY:
-    genai.configure(api_key=GOOGLE_API_KEY)
+# Configure OpenAI
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+client = AsyncOpenAI(api_key=OPENAI_API_KEY)
 
 # Define schemas for structured output
 class Question(typing.TypedDict):
@@ -31,7 +30,6 @@ async def generate_course_from_document(document_text: str) -> CourseStructure:
     """
     Generates a structured course with modules and quizzes from raw document text.
     """
-    model = genai.GenerativeModel('gemini-flash-latest')
     
     prompt = f"""
     You are an expert Instructional Designer and AI Course Creator.
@@ -70,16 +68,19 @@ async def generate_course_from_document(document_text: str) -> CourseStructure:
     }}
     """
     
-    # Force JSON response (Gemini 1.5 feature)
-    response = model.generate_content(
-        prompt,
-        generation_config=genai.GenerationConfig(
-            response_mime_type="application/json"
-        )
+    # Using OpenAI with JSON mode
+    response = await client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "system", "content": "You are an expert instructional designer. Return only valid JSON."},
+            {"role": "user", "content": prompt}
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.7
     )
     
     try:
-        return json.loads(response.text)
+        return json.loads(response.choices[0].message.content)
     except json.JSONDecodeError:
         # Fallback or error handling
         print("Error decoding JSON from AI")
@@ -99,7 +100,6 @@ async def generate_career_roadmap(current_role: str, target_role: str) -> Career
     """
     Generates a career roadmap provided a current and target role.
     """
-    model = genai.GenerativeModel('gemini-flash-latest')
     
     prompt = f"""
     Act as an Expert Career Coach.
@@ -127,15 +127,18 @@ async def generate_career_roadmap(current_role: str, target_role: str) -> Career
     }}
     """
     
-    response = await model.generate_content_async(
-        prompt,
-        generation_config=genai.GenerationConfig(
-            response_mime_type="application/json"
-        )
+    response = await client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "system", "content": "You are an expert career coach. Return only valid JSON."},
+            {"role": "user", "content": prompt}
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.7
     )
     
     try:
-        return json.loads(response.text)
+        return json.loads(response.choices[0].message.content)
     except json.JSONDecodeError:
         print("Error decoding JSON from AI")
         return None
